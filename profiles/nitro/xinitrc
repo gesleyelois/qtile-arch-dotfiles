@@ -1,0 +1,3 @@
+#!/bin/sh
+"$HOME/.config/qtile/setup-displays.sh"
+exec qtile start

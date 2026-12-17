@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from urllib.error import URLError
 from urllib.parse import urlencode
@@ -40,7 +41,7 @@ class CpuUsage:
             return None
 
         idle = values[3] + values[4]
-        total = sum(values)
+        total = sum(values[:8])
         return idle, total
 
 
@@ -58,9 +59,7 @@ def memory_status() -> str:
     if not total or available is None:
         return "󰍛 N/A"
 
-    used_gib = (total - available) / 1024 / 1024
-    total_gib = total / 1024 / 1024
-    return f"󰍛 {used_gib:.1f}/{total_gib:.1f}G"
+    return f"󰍛 {(total - available) / total:.0%}"
 
 
 def cpu_temperature_status() -> str:
@@ -103,7 +102,7 @@ def _read_temperature(chip_name: str | None, label_name: str | None) -> float | 
 
 
 def weather_status() -> str:
-    query = urlencode({"format": "󰖐 %l %t", "lang": "pt-br"})
+    query = urlencode({"format": "%t", "lang": "pt-br"})
     request = Request(
         f"https://wttr.in/?m&{query}",
         headers={"User-Agent": "qtile-arch-dotfiles"},
@@ -115,9 +114,9 @@ def weather_status() -> str:
     except (OSError, URLError, TimeoutError):
         return "󰖐 N/A"
 
-    if not text or text.startswith("<"):
+    if not re.fullmatch(r"[+-]?\d+°C", text):
         return "󰖐 N/A"
-    return " ".join(text.split())
+    return "󰖐 " + text.lstrip("+")
 
 
 cpu_status = CpuUsage()

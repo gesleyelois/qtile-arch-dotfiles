@@ -22,7 +22,7 @@ sudo localectl set-x11-keymap br abnt2 "" terminate:ctrl_alt_bksp
 
 ## Touchpad
 
-The tracked Xorg/libinput touchpad file enables natural scrolling.
+The tracked Xorg/libinput touchpad file enables tap-to-click (left, right, middle) and natural scrolling.
 
 Install with:
 

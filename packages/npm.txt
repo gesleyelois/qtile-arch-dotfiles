@@ -1,0 +1,10 @@
+@google/gemini-cli
+@nestjs/cli
+@openai/codex
+n8n
+node-gyp
+nopt
+pnpm
+semver
+vercel
+yarn

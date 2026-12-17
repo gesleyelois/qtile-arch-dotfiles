@@ -1,0 +1,10 @@
+#!/bin/sh
+# Wrapper do nnn. Forca o modo CLI-opener (-c) e garante o ambiente mesmo
+# quando lancado fora de uma shell interativa (ex.: rofi -> alacritty -e nnn),
+# situacao em que ~/.zshrc NAO e lido e NNN_OPENER ficaria vazio.
+: "${NNN_OPENER:=$HOME/.config/nnn/plugins/opener}"; export NNN_OPENER
+: "${NNN_PLUG:=p:$HOME/.config/nnn/plugins/preview}"; export NNN_PLUG
+: "${EDITOR:=nvim}";     export EDITOR
+: "${VISUAL:=nvim}";     export VISUAL
+: "${PAGER:=less -R}";   export PAGER
+exec /usr/bin/nnn -c "$@"

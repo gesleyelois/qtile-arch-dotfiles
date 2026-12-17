@@ -1,0 +1,30 @@
+
+[[keyboard.bindings]]
+key = "Return"
+mods = "Shift"
+chars = "\u001B\r"
+
+[window.padding]
+x = 10
+y = 8
+
+[font.normal]
+family = "Adwaita Mono"
+
+[colors.primary]
+background = "#0f1115"
+foreground = "#cdd6f4"
+
+[colors.cursor]
+cursor = "#89b4fa"
+text = "#0f1115"
+
+[colors.normal]
+black = "#1e2430"
+red = "#f38ba8"
+green = "#a6e3a1"
+yellow = "#f9e2af"
+blue = "#89b4fa"
+magenta = "#cba6f7"
+cyan = "#94e2d5"
+white = "#cdd6f4"

@@ -1,65 +1,52 @@
 #!/usr/bin/env bash
 set -euo pipefail
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)
+cd "$root"
+packages=yes
+nitro=no
+apps=no
+for arg in "$@"; do
+    case "$arg" in
+        --no-packages) packages=no ;;
+        --nitro) nitro=yes ;;
+        --apps) apps=yes ;;
+        -h|--help) echo "Usage: scripts/install.sh [--apps] [--nitro] [--no-packages]"; exit ;;
+        *) echo "Unknown argument: $arg" >&2; exit 2 ;;
+    esac
+done
+if (( EUID == 0 )); then echo "Run as your desktop user, without sudo." >&2; exit 1; fi
+if [[ $packages == yes ]]; then
+    files=(packages/desktop.txt)
+    if [[ $apps == yes ]]; then files+=(packages/apps.txt); fi
+    mapfile -t pkgs < <(sort -u "${files[@]}")
+    sudo pacman -S --needed -- "${pkgs[@]}"
+fi
 
-repo_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-qtile_src="$repo_dir/qtile"
-qtile_dest="$HOME/.config/qtile"
-packages=(
-  qtile
-  lm_sensors
-  ttf-nerd-fonts-symbols
-  rofi
-  picom
-  feh
-  flameshot
-  brightnessctl
-  libpulse
-)
-
-if command -v pacman >/dev/null 2>&1; then
-  missing_packages=()
-  for package in "${packages[@]}"; do
-    if ! pacman -Q "$package" >/dev/null 2>&1; then
-      missing_packages+=("$package")
+# Validate before replacing the current session configuration.
+qtile check -c "$root/qtile/config.py"
+mkdir -p "$HOME/.local/state/qtile-backup"
+backup=$(mktemp -d "$HOME/.local/state/qtile-backup/install-XXXXXXXX")
+echo "Backup: $backup"
+deploy() {
+    local src=$1 rel=$2 dest="$HOME/$2"
+    if [[ -e $dest || -L $dest ]]; then
+        if [[ $src -ef $dest ]]; then return; fi
+        if [[ -f $dest && ! -L $dest && -f $src ]] && cmp -s "$src" "$dest" && [[ $(stat -c %a "$src") == "$(stat -c %a "$dest")" ]]; then return; fi
+        mkdir -p "$backup/$(dirname "$rel")"
+        mv -- "$dest" "$backup/$rel"
     fi
-  done
-
-  if [ "${#missing_packages[@]}" -gt 0 ]; then
-    echo "Installing missing Arch packages: ${missing_packages[*]}"
-    sudo pacman -S --needed "${missing_packages[@]}"
-  else
-    echo "Arch packages already installed."
-  fi
-else
-  echo "pacman not found; install dependencies manually." >&2
+    mkdir -p "$(dirname "$dest")"
+    if [[ -d $src ]]; then ln -s "$src" "$dest"; else cp -p "$src" "$dest"; fi
+}
+deploy "$root/qtile" .config/qtile
+while IFS= read -r -d '' file; do
+    deploy "$file" "${file#home/}"
+done < <(find home -type f -print0)
+deploy profiles/nord-wave.png Pictures/nord-wave.png
+if [[ $nitro == yes ]]; then
+    deploy profiles/nitro/xinitrc .xinitrc
+    deploy profiles/nitro/hdmi-hotplug-monitor.service .config/systemd/user/hdmi-hotplug-monitor.service
+    systemctl --user daemon-reload
+    systemctl --user enable hdmi-hotplug-monitor.service
 fi
-
-mkdir -p "$HOME/.config"
-
-if [ -e "$qtile_dest" ] || [ -L "$qtile_dest" ]; then
-  current_target=""
-  if [ -L "$qtile_dest" ]; then
-    current_target="$(readlink -f "$qtile_dest" || true)"
-  fi
-
-  if [ "$current_target" != "$qtile_src" ]; then
-    backup_path="$qtile_dest.backup-$(date +%Y%m%d-%H%M%S)"
-    echo "Backing up existing Qtile config to $backup_path"
-    mv "$qtile_dest" "$backup_path"
-  fi
-fi
-
-ln -sfn "$qtile_src" "$qtile_dest"
-chmod +x "$qtile_src/autostart.sh"
-
-echo "Checking Qtile config..."
-if command -v qtile >/dev/null 2>&1; then
-  if ! PATH="/usr/bin:/bin" qtile check -c "$qtile_dest/config.py"; then
-    echo "qtile check failed; running Python syntax check as a fallback..." >&2
-    python -m py_compile "$qtile_dest/config.py" "$qtile_dest/custom_treetab.py" "$qtile_dest/system_status.py"
-  fi
-else
-  python -m py_compile "$qtile_dest/config.py" "$qtile_dest/custom_treetab.py" "$qtile_dest/system_status.py"
-fi
-
-echo "Installed. Reload Qtile with: mod + control + r"
+echo "Installed. Choose Qtile at the next X11 login. Keep the checkout at $root."

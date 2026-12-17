@@ -11,7 +11,7 @@ customize.
 - Documentation improvements.
 - Bug fixes for Qtile config loading or runtime behavior.
 - Safer install scripts.
-- New app icon mappings for `AppIconTreeTab`.
+- New app icon mappings for `qtile/app_identity.py`.
 - Small, optional customizations that are easy to disable or adapt.
 
 ## Before Opening a Pull Request
@@ -30,7 +30,7 @@ git checkout -b feature/short-description
 Run:
 
 ```sh
-python -m py_compile qtile/config.py qtile/custom_treetab.py qtile/system_status.py
+python -m py_compile qtile/*.py
 qtile check -c qtile/config.py
 ```
 

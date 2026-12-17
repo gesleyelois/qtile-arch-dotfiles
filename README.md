@@ -1,115 +1,65 @@
-# Qtile Arch Dotfiles
+# Arch Linux · Qtile
 
-Opinionated Qtile dotfiles for Arch Linux. The goal is to keep desktop
-customizations in a Git repository instead of editing files that can be lost
-after package or system updates.
+Meu ambiente X11 com Max e Columns, barra inferior monocromática, cinco áreas de trabalho e 50 atalhos em inglês. Inclui Rofi, Alacritty, Dunst, Picom, Btop, Flameshot, nnn, bloqueio automático e o papel de parede Nord Wave.
 
-## What This Includes
+## Restaurar em outra máquina
 
-- A Qtile config with a bottom status bar for disk, battery, CPU, memory, CPU
-  temperature, weather, volume, clock and shutdown.
-- A custom TreeTab layout that shows `icon + application name` instead of full
-  window titles.
-- Dynamic workspace display: empty unused groups are hidden from the bar.
-- Keybindings for TreeTab width control, screenshots, brightness, volume,
-  window management and workspace navigation.
-- Optional Arch input files for ABNT2 keyboard layout and natural touchpad
-  scrolling.
-- Install and repair scripts for repeatable setup.
+Parta de um Arch Linux atualizado com internet, usuário comum, sudo, Git e drivers de vídeo apropriados. Faça a instalação como o usuário que vai usar a sessão.
 
-## Requirements
-
-Supported target: Arch Linux with Qtile on X11.
-
-Install dependencies manually:
-
-```sh
-sudo pacman -S --needed qtile lm_sensors ttf-nerd-fonts-symbols rofi picom feh flameshot brightnessctl libpulse
+```bash
+git clone https://github.com/gesleyelois/qtile-arch-dotfiles.git
+cd qtile-arch-dotfiles
+./scripts/install.sh --apps
 ```
 
-Or let the installer check and install missing packages after cloning this
-repository:
+Para instalar só o desktop, omita `--apps`. Para aplicar apenas os arquivos em uma máquina com os pacotes já instalados, use `--no-packages`. O instalador valida o Qtile antes de substituir os arquivos. Mantenha o clone no mesmo local, pois `~/.config/qtile` aponta para a pasta `qtile/` do repositório. Os demais arquivos são copiados. Uma nova execução preserva os arquivos substituídos em `~/.local/state/qtile-backup/install-*/`.
 
-```sh
-bash scripts/install.sh
+Escolha **Qtile** na tela de login. Se a máquina ainda não tiver um gerenciador de login e você quiser usar LightDM, instale e habilite um único gerenciador.
+
+```bash
+sudo pacman -S --needed lightdm lightdm-gtk-greeter
+sudo systemctl enable lightdm.service
 ```
 
-Notes:
+No próximo login, escolha a sessão Qtile. Confira a rede antes de reiniciar. O atalho de Wi-Fi usa NetworkManager com nmtui quando ativo, ou iwd com iwctl. O instalador preserva a configuração de rede existente. O volume espera um servidor compatível com PulseAudio e o perfil usa PipeWire.
 
-- The config reads CPU, memory, temperature and weather through local Python
-  helpers, so it does not require Qtile's optional `python-psutil` or
-  `python-aiohttp` widgets.
-- Weather uses `wttr.in` and infers location from public IP. No city is
-  hard-coded.
-- `pactl` is provided by the Arch `libpulse` package.
+## Restaurar no Acer Nitro AN515-57
 
-## Install
+Na mesma máquina, use este comando **no lugar** da instalação genérica, com o gerenciador systemd do usuário disponível.
 
-```sh
-git clone https://github.com/gesleyelois/qtile-arch-dotfiles.git ~/Workspaces/qtile-arch-dotfiles
-cd ~/Workspaces/qtile-arch-dotfiles
-bash scripts/install.sh
+```bash
+./scripts/install.sh --apps --nitro
 ```
 
-The installer:
+Esse perfil instala também o arquivo de startx e habilita o monitor HDMI para o próximo login. Pressupõe X11 em `:0`, Intel + NVIDIA, painel 1080p/144 Hz e TV acima do notebook. Confira saídas e áudio em [personalização](docs/customization.md). Para teclado brasileiro ABNT2 e rolagem natural, leia o [perfil de entrada](docs/input.md) antes de usar `./scripts/install-system-input.sh`. Esse script substitui arquivos de sistema e habilita Ctrl+Alt+Backspace para encerrar o X.
 
-- installs missing Arch packages from the requirements list;
-- backs up an existing `~/.config/qtile` directory;
-- creates `~/.config/qtile -> ~/Workspaces/qtile-arch-dotfiles/qtile`;
-- validates the Qtile config.
+## Aplicativos
 
-Reload Qtile after installing:
+| Lista | O que restaura |
+| --- | --- |
+| [desktop](packages/desktop.txt) | Dependências e aplicativos essenciais, incluídos por padrão |
+| [apps](packages/apps.txt) | Seleção opcional de 77 pacotes, incluindo Firefox, Chromium, Code OSS, Obsidian, LibreOffice e OBS |
+| [native](packages/native.txt) | Inventário completo de 161 pacotes explícitos dos repositórios configurados, incluindo kernel, drivers e serviços |
+| [foreign](packages/foreign.txt) | 30 pacotes externos, como Chrome, Cursor, Spotify e Insomnia |
+| [snap](packages/snap.txt) | IntelliJ IDEA Ultimate e Postman |
+| [npm](packages/npm.txt) | Ferramentas globais, incluindo Codex, Gemini CLI e pnpm |
 
-```text
-Super + Ctrl + r
+O comando abaixo exibe a lista antes da instalação. Substitua `foreign` por `apps`, `native`, `snap` ou `npm` para revisar cada grupo.
+
+```bash
+./scripts/restore-apps.sh foreign
+# Depois de revisar a lista e instalar o yay
+./scripts/restore-apps.sh foreign --install
 ```
 
-## Optional System Input Files
+Revise os pacotes externos e seus PKGBUILDs. Alguns podem ter sido instalados localmente, mudado de nome ou saído do AUR. O grupo `native` inclui drivers de várias GPUs e dois gerenciadores de login. Edite a lista para a máquina de destino antes de instalar. A instalação de pacotes não habilita serviços automaticamente pelo script. As listas guardam nomes, sem congelar versões ou dependências.
 
-The repository tracks this machine's Arch input profile under `system/`:
+Para Snap, configure snapd antes de usar o perfil. IntelliJ usa confinamento clássico. Para npm, instale Node.js e npm e inclua `$HOME/.local/bin` no PATH. Veja também [ferramentas instaladas fora dos gerenciadores](docs/customization.md).
 
-- `system/etc/vconsole.conf`: console keymap `br-abnt2` and XKB defaults.
-- `system/etc/X11/xorg.conf.d/00-keyboard.conf`: Xorg `br` layout, `abnt2`
-  model and `terminate:ctrl_alt_bksp`.
-- `system/etc/X11/xorg.conf.d/30-touchpad.conf`: libinput natural scrolling.
+## Verificação e recuperação
 
-These files affect system-wide input behavior. Review them before installing:
+- [Atalhos e comportamento do desktop](docs/qtile.md)
+- [Ajustes de hardware, rede e aplicativos](docs/customization.md)
+- [Testes e recuperação de backups](docs/troubleshooting.md)
 
-```sh
-bash scripts/install-system-input.sh
-```
-
-See [docs/input.md](docs/input.md) for details.
-
-## Documentation
-
-- [Qtile desktop](docs/qtile.md): widgets, TreeTab behavior, keybindings and
-  autostart.
-- [Input profile](docs/input.md): ABNT2 keyboard and touchpad configuration.
-- [Customization guide](docs/customization.md): how to adapt this repo for your
-  own machine.
-- [Troubleshooting](docs/troubleshooting.md): common issues and validation
-  commands.
-- [Contributing](CONTRIBUTING.md): how to propose improvements.
-
-## Validate
-
-```sh
-qtile check -c ~/.config/qtile/config.py
-python -m py_compile ~/.config/qtile/config.py ~/.config/qtile/custom_treetab.py ~/.config/qtile/system_status.py
-```
-
-If old user-local Python wrappers break `qtile check`, repair them with:
-
-```sh
-bash scripts/fix-python-tools.sh
-```
-
-## Contributing
-
-Issues and pull requests are welcome. Please keep changes portable, documented
-and validated with `qtile check`. See [CONTRIBUTING.md](CONTRIBUTING.md).
-
-## License
-
-MIT. See [LICENSE](LICENSE).
+Antes de formatar, faça backup separado de documentos, projetos, chaves, credenciais, bancos de dados e perfis de aplicativos. Este repositório público guarda configurações selecionadas e listas de programas. O papel de parede em `profiles/nord-wave.png` mantém os metadados de autoria do arquivo original.

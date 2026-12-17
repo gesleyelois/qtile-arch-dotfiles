@@ -1,0 +1,14 @@
+[Unit]
+Description=Automatic HDMI display and audio switching
+After=graphical-session.target pipewire-pulse.service
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=%h/.Xauthority
+ExecStart=%h/.config/qtile/hdmi-hotplug-monitor.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

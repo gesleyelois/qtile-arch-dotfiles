@@ -1,74 +1,30 @@
-# Troubleshooting
+# Testes e recuperação
 
-## Validate Qtile
+Na raiz do clone, execute os comandos abaixo com as dependências do desktop instaladas.
 
-```sh
-qtile check -c ~/.config/qtile/config.py
-python -m py_compile ~/.config/qtile/config.py ~/.config/qtile/custom_treetab.py ~/.config/qtile/system_status.py
-```
-
-If checking the repository before installing:
-
-```sh
+```bash
 qtile check -c qtile/config.py
-python -m py_compile qtile/config.py qtile/custom_treetab.py qtile/system_status.py
+./scripts/test-restore.sh
 ```
 
-## Broken `mypy` or `stubtest`
+O teste cria um HOME temporário, instala os arquivos duas vezes sem usar pacman, verifica backups e executáveis e importa a configuração em um novo processo. O teste usa as dependências da máquina e não inicia o Xorg. A validação estática opcional depende de mypy e stubtest disponíveis no PATH.
 
-Old wrappers in `~/.local/bin` can break `qtile check`. Repair them with:
+Após um novo login, verifique a barra, Super + Esc, Print, áudio, Wi-Fi e o bloqueio. Consulte `~/.local/share/qtile/qtile.log` se algum widget falhar. Para verificar o bloqueio automático, use `pgrep -ax xss-lock` e `xset q`. Para o perfil Nitro, use `systemctl --user status hdmi-hotplug-monitor.service`.
 
-```sh
-bash scripts/fix-python-tools.sh
+Se o clima indicar N/A, confira a conectividade com wttr.in. Para ajustar o tema de notificações após instalar, use `dunstctl reload`.
+
+## Restaurar arquivos substituídos
+
+O instalador imprime a pasta criada em `~/.local/state/qtile-backup/install-*/`. Escolha a execução que contém os arquivos desejados. A segunda execução pode ter uma pasta vazia. A estrutura interna replica o diretório pessoal. Arquivos novos sem versão anterior não aparecem no backup.
+
+Para voltar à configuração anterior do Qtile, informe a pasta correta em `backup` e preserve o link atual antes de restaurar. Se a versão anterior era outro link, mantenha também o clone de origem.
+
+```bash
+backup="$HOME/.local/state/qtile-backup/install-XXXXXXXX"
+if test -e "$backup/.config/qtile" && test -L "$HOME/.config/qtile"; then
+    mv "$HOME/.config/qtile" "$backup/qtile-link"
+    cp -a "$backup/.config/qtile" "$HOME/.config/qtile"
+fi
 ```
 
-This installs `mypy` in:
-
-```text
-~/.local/share/mypy-venv
-```
-
-and writes wrapper scripts to:
-
-```text
-~/.local/bin/mypy
-~/.local/bin/stubtest
-```
-
-## Weather Shows `N/A`
-
-Weather is fetched from `https://wttr.in` with location inferred from public IP.
-If it shows `N/A`:
-
-- confirm the machine has internet access;
-- test `python -c 'import urllib.request; print(urllib.request.urlopen("https://wttr.in/?format=%l%20%t", timeout=5).read().decode())'`;
-- wait for the next widget update or reload Qtile.
-
-## App Icon Is Generic
-
-The fallback icon means the app did not match `APP_RULES` in
-`qtile/custom_treetab.py`.
-
-Find the app's window class:
-
-```sh
-xprop WM_CLASS
-```
-
-Click the target window and add the value to `APP_RULES`.
-
-## Restore Previous Qtile Config
-
-The installer backs up an existing config as:
-
-```text
-~/.config/qtile.backup-YYYYMMDD-HHMMSS
-```
-
-To restore one backup:
-
-```sh
-rm ~/.config/qtile
-mv ~/.config/qtile.backup-YYYYMMDD-HHMMSS ~/.config/qtile
-```
-
+Para retirar o monitor do Nitro, use `systemctl --user disable --now hdmi-hotplug-monitor.service`. Restaure separadamente os demais arquivos necessários, preservando alterações posteriores. O backup do instalador é local e precisa ser copiado para fora do disco antes de uma formatação.

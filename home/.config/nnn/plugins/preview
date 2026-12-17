@@ -1,0 +1,18 @@
+#!/bin/bash
+
+file="$1"
+
+if [[ -d "$file" ]]; then
+    ls --color=always "$file"
+elif [[ -f "$file" ]]; then
+    case "$(file --mime-type -Lb "$file")" in
+        text/*) bat --paging=never --color=always "$file" 2>/dev/null || cat "$file" ;;
+        image/*) ueberzug layer --silent < <(echo "{\"action\": \"add\", \"identifier\": \"preview\", \"x\": 2, \"y\": 1, \"path\": \"$file\"}") ;;
+        video/*) mediainfo "$file" ;;
+        application/pdf) pdftotext "$file" - ;;
+        application/json) jq . "$file" ;;
+        *) file "$file" ;;
+    esac
+else
+    echo "Arquivo não encontrado"
+fi

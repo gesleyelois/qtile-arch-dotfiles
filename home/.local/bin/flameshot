@@ -1,0 +1,30 @@
+#!/bin/sh
+
+set -eu
+
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-qtile}"
+export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-qtile}"
+
+if command -v dbus-update-activation-environment >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd \
+        DISPLAY \
+        XAUTHORITY \
+        XDG_CURRENT_DESKTOP \
+        XDG_SESSION_DESKTOP \
+        >/dev/null 2>&1 || true
+fi
+
+if command -v systemctl >/dev/null 2>&1; then
+    systemctl --user import-environment \
+        DISPLAY \
+        XAUTHORITY \
+        XDG_CURRENT_DESKTOP \
+        XDG_SESSION_DESKTOP \
+        >/dev/null 2>&1 || true
+    systemctl --user start \
+        xdg-desktop-portal.service \
+        xdg-desktop-portal-gtk.service \
+        >/dev/null 2>&1 || true
+fi
+
+exec /usr/bin/flameshot "$@"

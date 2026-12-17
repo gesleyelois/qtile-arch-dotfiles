@@ -1,0 +1,77 @@
+#!/usr/bin/env sh
+
+# Abridor híbrido para o nnn: texto/dados no terminal, mídia em app gráfico.
+# Uso: export NNN_OPENER="$HOME/.config/nnn/plugins/opener" e rodar nnn -c
+
+f="$1"
+[ -e "$f" ] || exit 1
+
+: "${PAGER:=less -R}"
+: "${EDITOR:=nvim}"
+
+ext=$(printf '%s' "${f##*.}" | tr '[:upper:]' '[:lower:]')
+mime=$(file --mime-type -Lb "$f")
+
+has() { command -v "$1" >/dev/null 2>&1; }
+has_gui() { [ -n "${DISPLAY:-}" ] || [ -n "${WAYLAND_DISPLAY:-}" ]; }
+
+# App gráfico solto em background: não trava o nnn nem suja a TUI.
+gui() { has_gui || return 1; has "$1" || return 1; nohup "$@" >/dev/null 2>&1 & exit 0; }
+# Visualizador CLI via pager: todo tipo sai do mesmo jeito (q).
+page() { has "$1" || return 1; "$@" 2>&1 | $PAGER; exit 0; }
+# TUI de tela cheia: dona do terminal até sair.
+tui() { has "$1" || return 1; "$@"; exit 0; }
+edit() { has "$EDITOR" || EDITOR=nano; "$EDITOR" "$f"; exit 0; }
+
+case "$ext" in
+    jpg|jpeg|png|gif|bmp|tiff|tif|webp|ico|ppm|xpm)
+        gui feh --scale-down --auto-zoom "$f"
+        has chafa && { chafa "$f"; printf '\nEnter para voltar: '; read -r _; exit 0; }
+        page viu "$f" ;;
+    svg) gui feh --scale-down --auto-zoom "$f"; gui chromium "$f"; edit ;;
+    pdf) gui zathura "$f"; gui evince "$f"; page pdftotext -l 20 -nopgbrk -q "$f" - ;;
+    djvu) page djvutxt "$f" ;;
+    epub|mobi|azw3) gui ebook-viewer "$f"; page pandoc -t plain "$f" ;;
+    docx|doc|odt|rtf) page pandoc -t plain "$f"; gui libreoffice "$f" ;;
+    xlsx|xls|ods) tui vd "$f"; gui libreoffice "$f" ;;
+    pptx|ppt|odp) gui libreoffice "$f"; page pandoc -t plain "$f" ;;
+    csv|tsv|psv) tui vd "$f"; page column -s, -t -- "$f" ;;
+    json) has jq && { jq -C . "$f" 2>/dev/null | $PAGER && exit 0; }
+          page bat --paging=never --color=always "$f" ;;
+    jsonl|ndjson) has jq && { jq -C . "$f" 2>/dev/null | $PAGER && exit 0; }; edit ;;
+    db|sqlite|sqlite3) tui sqlite3 "$f" ;;
+    ofx|qfx|ics|rss|atom|xml|plist) page bat --paging=never --color=always "$f" ;;
+    md|markdown|mkd) tui glow -p "$f"; page bat --paging=never --color=always "$f" ;;
+    html|htm|xhtml) tui w3m "$f"; gui firefox "$f" ;;
+    zip|tar|gz|tgz|bz2|xz|zst|7z|rar|iso|jar|apk|deb|rpm)
+        page atool -l "$f"; page bsdtar -tvf "$f"; page 7z l "$f" ;;
+    mp4|mkv|webm|avi|mov|wmv|flv|m4v|mpg|mpeg)
+        gui mpv "$f"; page mediainfo "$f" ;;
+    mp3|flac|ogg|wav|m4a|opus|aac|wma)
+        gui mpv --force-window=immediate "$f"
+        gui ffplay -autoexit "$f"
+        page mediainfo "$f" ;;
+    log) page bat --paging=never --color=always "$f" ;;
+    sql|py|js|ts|tsx|jsx|go|dart|java|php|rb|rs|c|h|cpp|sh|zsh|bash|yaml|yml|toml|ini|conf|env|txt|puml|vtt) edit ;;
+esac
+
+# Extensão não bateu: decide pelo mime real.
+case "$mime" in
+    image/*) gui feh --scale-down --auto-zoom "$f"
+             has chafa && { chafa "$f"; printf '\nEnter: '; read -r _; exit 0; } ;;
+    video/*) gui mpv "$f"; page mediainfo "$f" ;;
+    audio/*) gui mpv --force-window=immediate "$f"; gui ffplay -autoexit "$f"; page mediainfo "$f" ;;
+    application/pdf) gui zathura "$f"; gui evince "$f"; page pdftotext -l 20 -nopgbrk -q "$f" - ;;
+    application/json) has jq && { jq -C . "$f" 2>/dev/null | $PAGER && exit 0; }; edit ;;
+    application/zip|application/x-tar|application/gzip|application/x-7z-compressed|application/x-rar)
+        page atool -l "$f"; page bsdtar -tvf "$f" ;;
+    text/troff) has man && { man -l "$f"; exit 0; }; edit ;;
+    text/*|*/xml|*/javascript|application/x-shellscript) edit ;;
+    inode/x-empty) edit ;;
+esac
+
+gui xdg-open "$f"
+printf 'Sem visualizador para %s (%s)\n' "$f" "$mime"
+file -Lb "$f"
+printf '\nEnter para voltar: '
+read -r _
